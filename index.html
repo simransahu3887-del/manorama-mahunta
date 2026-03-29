@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Between the Pages - Demo</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --text-color: #f0e6d3;
+            --accent-color: #c4a747;
+            --accent-hover: rgba(196, 167, 71, 0.15);
+            --meter-bg: #2a2a40;
+            --font-main: Georgia, "Times New Roman", serif;
+            --font-sans: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* We make the body transparent so the Quest Browser's environment shows behind the glass */
+            background-color: transparent; 
+            color: var(--text-color);
+            font-family: var(--font-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center; /* Centers it vertically in the giant Quest screen */
+            overflow-x: hidden;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a12 100%);
+        }
+
+        /* Starfield / Particles background effect */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 40px 70px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 50px 160px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 130px 80px, #ffffff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            opacity: 0.15;
+            animation: drift 100s linear infinite;
+        }
+
+        @keyframes drift {
+            from { transform: translateY(0); }
+            to { transform: translateY(-200px); }
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px; /* Made slightly wider for the VR screen */
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            
+            /* THE VR GLASSMORPHISM EFFECT */
+            background: rgba(26, 26, 46, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(196, 167, 71, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 
+                        inset 0 0 20px rgba(196, 167, 71, 0.05);
+        }
+
+        /* Identity Meter */
+        #meter-container {
+            width: 100%;
+            margin-bottom: 2rem;
+            opacity: 0;
+            transition: opacity 1s ease;
+            display: none;
+        }
+
+        .meter-labels {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-sans);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(240, 230, 211, 0.6);
+            margin-bottom: 5px;
+        }
+
+        .meter-bar-bg {
+            width: 100%;
+            height: 4px;
+            background-color: var(--meter-bg);
+            border-radius: 2px;
+            position: relative;
+        }
+
+        .meter-indicator {
+            position: absolute;
+            top: -3px;
+            width: 10px;
+            height: 10px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: left 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
+            box-shadow: 0 0 8px var(--accent-color);
+        }
+
+        /* Story Text Area */
+        #story-area {
+            flex-grow: 1;
+            margin-bottom: 2rem;
+            min-height: 50vh;
+        }
+
+        .chapter-title {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent-color);
+            margin-bottom: 2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(196, 167, 71, 0.3);
+            padding-bottom: 1rem;
+            animation: fadeIn 2s ease;
+        }
+
+        /* Make text slightly larger for VR readability */
+        .story-paragraph {
+            margin-bottom: 1.8rem;
+            font-size: 1.35rem; /* Increased size */
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
+        }
+
+        .thought {
+            font-style: italic;
+            color: rgba(240, 230, 211, 0.85);
+        }
+
+        .speaker {
+            color: var(--accent-color);
+            font-weight: bold;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-top: 1.5rem;
+            margin-bottom: 0.2rem;
+        }
+
+        /* Choices Area */
+        #choices-area {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .choice-btn {
+            background: transparent;
+            border: 1px solid rgba(196, 167, 71, 0.4);
+            color: var(--text-color);
+            font-family: var(--font-main);
+            font-size: 1.15rem; /* Increased size */
+            padding: 1.2rem 2rem; /* Increased padding */
+            text-align: left;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .choice-btn:hover {
+            border-color: var(--accent-color);
+            background-color: var(--accent-hover);
+            transform: translateX(5px);
+            box-shadow: -3px 0 0 var(--accent-color);
+        }
+
+        .continue-btn {
+            text-align: center;
+            justify-content: center;
+            font-style: italic;
+            border-color: transparent;
+            color: var(--accent-color);
+        }
+
+        .continue-btn:hover {
+            transform: none;
+            box-shadow: none;
+            border-color: var(--accent-color);
+        }
+
+        /* End Screen */
+        #end-screen {
+            display: none;
+            text-align: center;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 70vh;
+            animation: fadeIn 2s ease;
+        }
+
+        #end-screen h1 {
+            color: var(--accent-color);
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            letter-spacing: 2px;
+        }
+
+        .summary-box {
+            background-color: var(--meter-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(196, 167, 71, 0.2);
+            margin: 2rem 0;
+            width: 100%;
+        }
+
+        .restart-btn {
+            background-color: var(--accent-color);
+            color: var(--bg-color);
+            border: none;
+            padding: 1rem 2rem;
+            font-family: var(--font-sans);
+            font-weight: bold;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 2rem;
+            transition: transform 0.2s ease;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Cursor blinking effect */
+        .typing-cursor::after {
+            content: '█';
+            animation: blink 1s step-end infinite;
+            color: var(--accent-color);
+            font-size: 0.8em;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            #game-container { padding: 1rem; }
+            .story-paragraph { font-size: 1.05rem; }
+            .choice-btn { padding: 0.8rem 1rem; font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <div id="game-container">
+        <div id="meter-container">
+            <div class="meter-labels">
+                <span>The Reader</span>
+                <span>The Boy Who Lived</span>
+            </div>
+            <div class="meter-bar-bg">
+                <div class="meter-indicator" id="identity-marker"></div>
+            </div>
+        </div>
+
+        <div id="story-area"></div>
+        <div id="choices-area"></div>
+
+        <div id="end-screen">
+            <h1>THIS IS JUST THE BEGINNING</h1>
+            <p>Your choices have begun to shape who you are in this world.</p>
+            
+            <div class="summary-box">
+                <h3 style="margin-bottom: 1rem; color: var(--accent-color);">Your Identity Alignment:</h3>
+                <p id="final-alignment-text" style="font-size: 1.2rem; font-style: italic;"></p>
+                <div style="margin-top: 1.5rem; font-size: 0.9rem; color: #a0a0b0;">
+                    The full experience will span all seven years of Harry Potter, with hundreds of choices, deep relationships, and the power to change — or preserve — the story you once only read.
+                </div>
+            </div>
+            
+            <p>Thank you for experiencing <span style="color: var(--accent-color); font-style: italic;">Between the Pages</span></p>
+            
+            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME ENGINE & LOGIC ---
+
+        const STATE_KEY = 'between_the_pages_save';
+        const TYPE_SPEED = 25; // ms per character
+        
+        let gameState = {
+            currentScene: 'prologue',
+            identity: 0, // Scale: -10 (Self) to +10 (Harry)
+            choicesMade: [],
+            seenMeter: false
+        };
+
+        // UI Elements
+        const storyArea = document.getElementById('story-area');
+        const choicesArea = document.getElementById('choices-area');
+        const meterContainer = document.getElementById('meter-container');
+        const identityMarker = document.getElementById('identity-marker');
+        const endScreen = document.getElementById('end-screen');
+        const gameContainer = document.getElementById('game-container');
+
+        let isTyping = false;
+        let skipTyping = false;
+        let typingTimeout;
+
+        // Allow click anywhere to skip typing
+        document.addEventListener('click', (e) => {
+            // Don't trigger skip if clicking a choice button
+            if (isTyping && !e.target.classList.contains('choice-btn')) {
+                skipTyping = true;
+            }
+        });
+
+        // --- STORY DATA ---
+        const storyData = {
+            prologue: {
+                title: "Prologue: The Real World",
+                text: [
+                    "The soft glow of your bedside lamp casts warm shadows across your bedroom.",
+                    "You're holding a familiar book. The pages are worn, soft at the edges from years of re-reading. <span class='thought'>Harry Potter and the Sorcerer's Stone.</span>",
+                    "<span class='thought'>Just one more chapter,</span> you tell yourself. It's a lie you've told a hundred times.",
+                    "But your eyes are growing heavy. The book rests against your chest.",
+                    "As you drift off, something strange happens. The words on the page seem to lift, shimmering in the dim light like floating dust motes.",
+                    "The world fades. The text consumes you.",
+                    "Darkness."
+                ],
+                choices: [
+                    { text: "Wake up.", next: "cupboard_awaken" }
+                ]
+            },
+            
+            cupboard_awaken: {
+                title: "Chapter 1: The Cupboard",
+                showMeter: true,
+                text: [
+                    "You open your eyes. Total darkness.",
+                    "The air smells stale, laced with dust and old wood. This isn't your bed. The mattress beneath you is thin, lumpy, and smells faintly of damp.",
+                    "Confusion washes over you. You reach out in the dark. Your knuckles immediately scrape against a slatted wooden door just inches from your face. A wall on your left. A sloping ceiling right above.",
+                    "Wait. You look at your hands. You can't see them, but you can <i>feel</i> them. They're too small. Too thin.",
+                    "A cold dread settles in your stomach. Your fingers tremble as they reach up to brush your forehead.",
+                    "There, just above your right eye. A raised, lightning-bolt shaped scar.",
+                    "The horrifying realization hits you with the force of a physical blow. You know exactly where you are."
+                ],
+                choices: [
+                    { 
+                        text: "Panic. \"This can't be real. This can't be happening.\"", 
+                        next: "morning_comes", 
+                        effect: -2,
+                        id: "c1_panic"
+                    },
+                    { 
+                        text: "Disbelief. \"I must be dreaming. This is just a vivid dream.\"", 
+                        next: "morning_comes", 
+                        effect: 0,
+                        id: "c1_disbelief"
+                    },
+                    { 
+                        text: "Awe. \"Oh my god... it's real. Magic is real.\"", 
+                        next: "morning_comes", 
+                        effect: 2,
+                        id: "c1_awe"
+                    }
+                ]
+            },
+
+            morning_comes: {
+                text: [
+                    "You lie in the cramped dark, your mind racing. You hear heavy footsteps from the floorboards above. The Dursleys.",
+                    "The sheer weight of knowledge floods your mind. You <i>know</i> this story. You know what happens to the boy whose body you currently occupy.",
+                    "Before you can fully process it, a thin sliver of light pierces the darkness through a crack in the door.",
+                    "<span class='speaker'>Aunt Petunia</span>\"Up! Get up! Now!\"",
+                    "Her shrill voice cuts through the morning like broken glass. She raps sharply on the door of the cupboard.",
+                    "You hear her walking toward the kitchen, then the sharp sound of a frying pan hitting the stove. This is your first moment. You have to act."
+                ],
+                choices: [
+                    {
+                        text: "Stay silent and get dressed. Play the role automatically.",
+                        next: "the_kitchen",
+                        effect: 2,
+                        id: "c2_comply"
+                    },
+                    {
+                        text: "\"Y-yes, Aunt Petunia.\" (Your voice cracks. It's a child's voice. Harry's voice.)",
+                        next: "the_kitchen",
+                        effect: 1,
+                        id: "c2_voice"
+                    },
+                    {
+                        text: "Say nothing, but feel a hot flash of anger. You know how they treated him.",
+                        next: "the_kitchen",
+                        effect: -2,
+                        id: "c2_anger"
+                    }
+                ]
+            },
+
+            the_kitchen: {
+                text: [
+                    "You push open the cupboard door and step into the harsh light of the hall. The linoleum of the kitchen is cold under your bare feet.",
+                    "They are real. These awful people you only read about are sitting right in front of you.",
+                    "Vernon's massive, purple face is mostly hidden behind a newspaper. Petunia has a terrifyingly long, bony neck. Dudley looks like a massive pink pig in a blonde wig.",
+                    "<span class='speaker'>Aunt Petunia</span>\"Watch the bacon. And don't you dare let it burn.\"",
+                    "You're shoved toward the stove. The sizzling grease pops against your small hands. The casual cruelty hits entirely differently when you're the one experiencing it.",
+                    "As you turn to grab a plate, Dudley shoves roughly past you, nearly knocking you into the hot stove. <span class='thought'>\"Out of the way,\"</span> he grunts."
+                ],
+                choices: [
+                    {
+                        text: "Think: \"This is temporary. Once Hogwarts comes, everything changes.\"",
+                        next: "the_letter",
+                        effect: 1,
+                        id: "c3_hope"
+                    },
+                    {
+                        text: "You feel Harry's old, ingrained resentment mixing with your own shock.",
+                        next: "the_letter",
+                        effect: 0,
+                        id: "c3_merge"
+                    },
+                    {
+                        text: "Glare at him and think: \"I know your future, Dudley. I know how you end up.\"",
+                        next: "the_letter",
+                        effect: -2,
+                        id: "c3_future"
+                    }
+                ]
+            },
+
+            the_letter: {
+                text: [
+                    "You plate the eggs and bacon, heart hammering in your chest. You glance at the calendar on the wall. It's Tuesday. <i>The</i> Tuesday.",
+                    "The click of the mail slot echoes from the hall, followed by the soft flop of letters onto the doormat.",
+                    "<span class='speaker'>Uncle Vernon</span>\"Get the mail, Dudley.\"",
+                    "<span class='speaker'>Dudley</span>\"Make Harry get it.\"",
+                    "<span class='speaker'>Uncle Vernon</span>\"Get the mail, boy.\"",
+                    "You walk into the hall. And there it is. Lying on the mat beneath a bill and a postcard.",
+                    "A letter made of thick, yellowish parchment. The address is written in emerald-green ink: <span class='thought'>Mr. H. Potter, The Cupboard under the Stairs, 4 Privet Drive, Little Whinging, Surrey.</span>",
+                    "There is no stamp. The wax seal on the back bears a lion, an eagle, a badger, and a snake."
+                ],
+                choices: [
+                    {
+                        text: "Act confused and curious. Ask who would write to you, just like the book.",
+                        next: "ending_sequence",
+                        effect: 2,
+                        id: "c4_canon"
+                    },
+                    {
+                        text: "Let a small, genuine smile cross your face. This is the beginning.",
+                        next: "ending_sequence",
+                        effect: -1,
+                        id: "c4_smile"
+                    },
+                    {
+                        text: "Stare at it with a chilling realization. This letter sets the entire war in motion.",
+                        next: "ending_sequence",
+                        effect: -2,
+                        id: "c4_chill"
+                    }
+                ]
+            },
+
+            ending_sequence: {
+                text: [
+                    "You walk back into the kitchen, staring at the envelope. But before you can even trace the wax seal, Vernon's meaty hand snatches it away.",
+                    "<span class='speaker'>Uncle Vernon</span>\"Who would be writing to you?\"",
+                    "He glances at the emerald ink. His purple face drains of blood, turning a sickly, mottled white. He looks at Petunia, terrified.",
+                    "<span class='speaker'>Uncle Vernon</span>\"Out! Both of you! Out!\"",
+                    "Moments later, you find yourself shoved back into the dark cupboard. The lock clicks into place outside.",
+                    "You sit on the thin mattress, pulling your knees to your chest. The silence rings in your ears.",
+                    "This is real. You are really here. You're Harry Potter.",
+                    "You know everything that's coming. The magic, the wonder, the castle, the friends.",
+                    "But you also know the horrors. The basilisk. The Dementors. The graveyard. The deaths of people you've always loved from afar.",
+                    "Sitting in the dark, a profound choice lays before you."
+                ],
+                choices: [
+                    {
+                        text: "\"I'll live this story as it was meant to be. I will become Harry Potter.\"",
+                        next: "END",
+                        effect: 3,
+                        id: "c5_harry"
+                    },
+                    {
+                        text: "\"I know what's coming. I'm going to change things. I can save them.\"",
+                        next: "END",
+                        effect: -3,
+                        id: "c5_self"
+                    },
+                    {
+                        text: "\"I don't know yet. I need to experience this world first before I decide.\"",
+                        next: "END",
+                        effect: 0,
+                        id: "c5_undecided"
+                    }
+                ]
+            }
+        };
+
+
+        // --- ENGINE FUNCTIONS ---
+
+        function initGame() {
+            // Load save if exists
+            const savedState = localStorage.getItem(STATE_KEY);
+            if (savedState) {
+                try {
+                    gameState = JSON.parse(savedState);
+                } catch (e) {
+                    console.error("Save file corrupted");
+                }
+            }
+            
+            updateMeterVisual();
+            renderScene(gameState.currentScene);
+        }
+
+        function trackChoice(choiceId, effectValue) {
+            gameState.choicesMade.push(choiceId);
+            if (effectValue !== undefined && effectValue !== 0) {
+                updateIdentity(effectValue);
+            }
+        }
+
+        function updateIdentity(amount) {
+            gameState.identity += amount;
+            // Clamp between -10 and +10
+            if (gameState.identity > 10) gameState.identity = 10;
+            if (gameState.identity < -10) gameState.identity = -10;
+            
+            updateMeterVisual();
+        }
+
+        function updateMeterVisual() {
+            // Map -10 to 10 onto 0% to 100%
+            const percentage = ((gameState.identity + 10) / 20) * 100;
+            identityMarker.style.left = `${percentage}%`;
+        }
+
+        async function renderScene(sceneId) {
+            if (sceneId === "END") {
+                showEndScreen();
+                return;
+            }
+
+            gameState.currentScene = sceneId;
+            saveGame();
+
+            const scene = storyData[sceneId];
+            
+            // Handle Meter visibility
+            if (scene.showMeter && !gameState.seenMeter) {
+                gameState.seenMeter = true;
+                meterContainer.style.display = 'block';
+                // Trigger reflow to ensure transition runs
+                void meterContainer.offsetWidth;
+                meterContainer.style.opacity = '1';
+            } else if (gameState.seenMeter) {
+                meterContainer.style.display = 'block';
+                meterContainer.style.opacity = '1';
+            }
+
+            // Clear previous
+            storyArea.innerHTML = '';
+            choicesArea.style.opacity = '0';
+            choicesArea.style.pointerEvents = 'none';
+            choicesArea.innerHTML = '';
+
+            // Add chapter title if exists
+            if (scene.title) {
+                const titleEl = document.createElement('div');
+                titleEl.className = 'chapter-title';
+                titleEl.textContent = scene.title;
+                storyArea.appendChild(titleEl);
+            }
+
+            // Type out text
+            for (let i = 0; i < scene.text.length; i++) {
+                const p = document.createElement('p');
+                p.className = 'story-paragraph';
+                storyArea.appendChild(p);
+                
+                await typeText(scene.text[i], p);
+                
+                // Small pause between paragraphs
+                if (!skipTyping) {
+                    await new Promise(r => setTimeout(r, 400));
+                }
+            }
+
+            // Show choices
+            renderChoices(scene.choices);
+            
+            // Reset skip flag for next scene
+            skipTyping = false;
+        }
+
+        function typeText(text, element) {
+            return new Promise(resolve => {
+                isTyping = true;
+                element.classList.add('typing-cursor');
+                
+                let i = 0;
+                let currentHTML = "";
+
+                function typeNextChar() {
+                    if (skipTyping) {
+                        element.innerHTML = text;
+                        finishTyping();
+                        return;
+                    }
+
+                    if (i < text.length) {
+                        // Handle HTML tags (like <i>, <span>)
+                        if (text.charAt(i) === '<') {
+                            let tag = "";
+                            while (i < text.length && text.charAt(i) !== '>') {
+                                tag += text.charAt(i);
+                                i++;
+                            }
+                            tag += '>';
+                            currentHTML += tag;
+                            i++; // Skip the '>'
+                        } else {
+                            currentHTML += text.charAt(i);
+                            i++;
+                        }
+                        
+                        element.innerHTML = currentHTML;
+                        
+                        // Scroll to bottom
+                        window.scrollTo(0, document.body.scrollHeight);
+                        
+                        typingTimeout = setTimeout(typeNextChar, TYPE_SPEED);
+                    } else {
+                        finishTyping();
+                    }
+                }
+
+                function finishTyping() {
+                    isTyping = false;
+                    element.classList.remove('typing-cursor');
+                    resolve();
+                }
+
+                typeNextChar();
+            });
+        }
+
+        function renderChoices(choices) {
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                if (choices.length === 1 && choice.text === "Wake up.") {
+                    btn.classList.add('continue-btn');
+                }
+                btn.innerHTML = choice.text;
+                
+                btn.onclick = (e) => {
+                    e.stopPropagation(); // Prevent skipTyping toggle
+                    if (choice.id) {
+                        trackChoice(choice.id, choice.effect);
+                    }
+                    renderScene(choice.next);
+                };
+                
+                choicesArea.appendChild(btn);
+            });
+
+            // Fade in choices
+            choicesArea.style.opacity = '1';
+            choicesArea.style.pointerEvents = 'auto';
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        function showEndScreen() {
+            storyArea.style.display = 'none';
+            choicesArea.style.display = 'none';
+            meterContainer.style.display = 'none';
+            
+            endScreen.style.display = 'flex';
+            
+            const alignText = document.getElementById('final-alignment-text');
+            
+            if (gameState.identity > 3) {
+                alignText.textContent = "You are embracing the role. The Boy Who Lived is becoming your true self.";
+                alignText.style.color = "var(--accent-color)";
+            } else if (gameState.identity < -3) {
+                alignText.textContent = "You are defying the narrative. The Reader's knowledge drives you to forge a new path.";
+                alignText.style.color = "#8ba3c7";
+            } else {
+                alignText.textContent = "You walk the line between two worlds. The balance of fate remains undecided.";
+                alignText.style.color = "var(--text-color)";
+            }
+
+            // Clear save so they can play again fresh via reload if they want
+            localStorage.removeItem(STATE_KEY);
+        }
+
+        function saveGame() {
+            localStorage.setItem(STATE_KEY, JSON.stringify(gameState));
+        }
+
+        function restartGame() {
+            localStorage.removeItem(STATE_KEY);
+            location.reload();
+        }
+
+        // Start
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
