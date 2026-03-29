@@ -3,750 +3,836 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Between the Pages - Demo</title>
+    <title>Story to Feelings - A Harry Potter VR Experience</title>
+    
+    <!-- A-Frame Framework from CDN -->
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    
+    <!-- Extra Components for A-Frame (animation, particle effects, etc.) -->
+    <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+    
     <style>
-        :root {
-            --bg-color: #1a1a2e;
-            --text-color: #f0e6d3;
-            --accent-color: #c4a747;
-            --accent-hover: rgba(196, 167, 71, 0.15);
-            --meter-bg: #2a2a40;
-            --font-main: Georgia, "Times New Roman", serif;
-            --font-sans: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        }
-
         * {
-            box-sizing: border-box;
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
         }
-
+        
         body {
-            /* We make the body transparent so the Quest Browser's environment shows behind the glass */
-            background-color: transparent; 
-            color: var(--text-color);
-            font-family: var(--font-main);
-            line-height: 1.6;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center; /* Centers it vertically in the giant Quest screen */
-            overflow-x: hidden;
-            background: radial-gradient(circle at center, #1a1a2e 0%, #0a0a12 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
         }
-
-        /* Starfield / Particles background effect */
-        .stars {
+        
+        /* Menu and UI Overlay Styling */
+        #menu-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            z-index: -1;
-            pointer-events: none;
-            background-image: 
-                radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)),
-                radial-gradient(1px 1px at 40px 70px, #ffffff, rgba(0,0,0,0)),
-                radial-gradient(1px 1px at 50px 160px, #ffffff, rgba(0,0,0,0)),
-                radial-gradient(1.5px 1.5px at 90px 40px, #ffffff, rgba(0,0,0,0)),
-                radial-gradient(1.5px 1.5px at 130px 80px, #ffffff, rgba(0,0,0,0));
-            background-repeat: repeat;
-            background-size: 200px 200px;
-            opacity: 0.15;
-            animation: drift 100s linear infinite;
-        }
-
-        @keyframes drift {
-            from { transform: translateY(0); }
-            to { transform: translateY(-200px); }
-        }
-
-        #game-container {
-            width: 100%;
-            max-width: 800px; /* Made slightly wider for the VR screen */
-            padding: 3rem;
+            background: rgba(0, 0, 0, 0.9);
             display: flex;
             flex-direction: column;
-            position: relative;
-            
-            /* THE VR GLASSMORPHISM EFFECT */
-            background: rgba(26, 26, 46, 0.65);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(196, 167, 71, 0.2);
-            border-radius: 16px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 
-                        inset 0 0 20px rgba(196, 167, 71, 0.05);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            font-family: 'Georgia', serif;
+            color: #fff;
         }
-
-        /* Identity Meter */
-        #meter-container {
-            width: 100%;
-            margin-bottom: 2rem;
-            opacity: 0;
-            transition: opacity 1s ease;
+        
+        #menu-overlay.hidden {
             display: none;
         }
-
-        .meter-labels {
-            display: flex;
-            justify-content: space-between;
-            font-family: var(--font-sans);
-            font-size: 0.75rem;
+        
+        .menu-container {
+            text-align: center;
+            max-width: 600px;
+        }
+        
+        .menu-container h1 {
+            font-size: 3.5em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #8B0000, #FFD700, #8B0000);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.1);
+        }
+        
+        .menu-container p {
+            font-size: 1.2em;
+            margin-bottom: 40px;
+            color: #ccc;
+            line-height: 1.6;
+        }
+        
+        .menu-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .menu-btn {
+            padding: 20px 30px;
+            font-size: 1.1em;
+            border: 2px solid #FFD700;
+            background: rgba(255, 215, 0, 0.1);
+            color: #FFD700;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
             text-transform: uppercase;
+            font-weight: bold;
             letter-spacing: 1px;
-            color: rgba(240, 230, 211, 0.6);
-            margin-bottom: 5px;
         }
-
-        .meter-bar-bg {
-            width: 100%;
-            height: 4px;
-            background-color: var(--meter-bg);
-            border-radius: 2px;
-            position: relative;
+        
+        .menu-btn:hover {
+            background: rgba(255, 215, 0, 0.3);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
         }
-
-        .meter-indicator {
-            position: absolute;
-            top: -3px;
-            width: 10px;
-            height: 10px;
-            background-color: var(--accent-color);
-            border-radius: 50%;
+        
+        /* Scene Info Overlay */
+        #scene-info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #FFD700;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #FFD700;
+            z-index: 50;
+            min-width: 250px;
+            display: none;
+            font-family: 'Georgia', serif;
+        }
+        
+        #scene-info.visible {
+            display: block;
+        }
+        
+        #scene-info h2 {
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        
+        #scene-info p {
+            font-size: 0.95em;
+            line-height: 1.4;
+            color: #ddd;
+        }
+        
+        /* Navigation Controls */
+        #controls {
+            position: fixed;
+            bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
-            transition: left 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
-            box-shadow: 0 0 8px var(--accent-color);
-        }
-
-        /* Story Text Area */
-        #story-area {
-            flex-grow: 1;
-            margin-bottom: 2rem;
-            min-height: 50vh;
-        }
-
-        .chapter-title {
-            text-align: center;
-            font-size: 1.5rem;
-            color: var(--accent-color);
-            margin-bottom: 2rem;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            border-bottom: 1px solid rgba(196, 167, 71, 0.3);
-            padding-bottom: 1rem;
-            animation: fadeIn 2s ease;
-        }
-
-        /* Make text slightly larger for VR readability */
-        .story-paragraph {
-            margin-bottom: 1.8rem;
-            font-size: 1.35rem; /* Increased size */
-            opacity: 0;
-            animation: fadeIn 0.5s forwards;
-        }
-
-        .thought {
-            font-style: italic;
-            color: rgba(240, 230, 211, 0.85);
-        }
-
-        .speaker {
-            color: var(--accent-color);
-            font-weight: bold;
-            font-family: var(--font-sans);
-            font-size: 0.9rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            display: block;
-            margin-top: 1.5rem;
-            margin-bottom: 0.2rem;
-        }
-
-        /* Choices Area */
-        #choices-area {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.5s ease;
-        }
-
-        .choice-btn {
-            background: transparent;
-            border: 1px solid rgba(196, 167, 71, 0.4);
-            color: var(--text-color);
-            font-family: var(--font-main);
-            font-size: 1.15rem; /* Increased size */
-            padding: 1.2rem 2rem; /* Increased padding */
-            text-align: left;
-            cursor: pointer;
-            border-radius: 4px;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-        }
-
-        .choice-btn:hover {
-            border-color: var(--accent-color);
-            background-color: var(--accent-hover);
-            transform: translateX(5px);
-            box-shadow: -3px 0 0 var(--accent-color);
-        }
-
-        .continue-btn {
-            text-align: center;
-            justify-content: center;
-            font-style: italic;
-            border-color: transparent;
-            color: var(--accent-color);
-        }
-
-        .continue-btn:hover {
-            transform: none;
-            box-shadow: none;
-            border-color: var(--accent-color);
-        }
-
-        /* End Screen */
-        #end-screen {
+            z-index: 50;
             display: none;
-            text-align: center;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 70vh;
-            animation: fadeIn 2s ease;
+            gap: 15px;
         }
-
-        #end-screen h1 {
-            color: var(--accent-color);
-            font-size: 2rem;
-            margin-bottom: 1rem;
-            letter-spacing: 2px;
+        
+        #controls.visible {
+            display: flex;
         }
-
-        .summary-box {
-            background-color: var(--meter-bg);
-            padding: 2rem;
-            border-radius: 8px;
-            border: 1px solid rgba(196, 167, 71, 0.2);
-            margin: 2rem 0;
-            width: 100%;
-        }
-
-        .restart-btn {
-            background-color: var(--accent-color);
-            color: var(--bg-color);
-            border: none;
-            padding: 1rem 2rem;
-            font-family: var(--font-sans);
-            font-weight: bold;
-            font-size: 1rem;
-            border-radius: 4px;
+        
+        .control-btn {
+            padding: 12px 25px;
+            background: rgba(255, 215, 0, 0.2);
+            color: #FFD700;
+            border: 2px solid #FFD700;
+            border-radius: 5px;
             cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-top: 2rem;
-            transition: transform 0.2s ease;
+            letter-spacing: 0.5px;
         }
-
-        .restart-btn:hover {
-            transform: scale(1.05);
+        
+        .control-btn:hover {
+            background: rgba(255, 215, 0, 0.4);
+            transform: scale(1.1);
         }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
+        
+        /* VR Gaze Cursor */
+        #gaze-cursor {
+            position: fixed;
+            width: 30px;
+            height: 30px;
+            border: 3px solid #FFD700;
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.7;
         }
-
-        /* Cursor blinking effect */
-        .typing-cursor::after {
-            content: '█';
-            animation: blink 1s step-end infinite;
-            color: var(--accent-color);
-            font-size: 0.8em;
-            margin-left: 2px;
+        
+        #gaze-cursor.loading {
+            border: 3px solid #FFD700;
+            animation: spin 2s linear infinite;
         }
-
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-
-        @media (max-width: 600px) {
-            #game-container { padding: 1rem; }
-            .story-paragraph { font-size: 1.05rem; }
-            .choice-btn { padding: 0.8rem 1rem; font-size: 0.95rem; }
+        
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
         }
     </style>
 </head>
 <body>
-    <div class="stars"></div>
-
-    <div id="game-container">
-        <div id="meter-container">
-            <div class="meter-labels">
-                <span>The Reader</span>
-                <span>The Boy Who Lived</span>
+    <!-- Menu Overlay -->
+    <div id="menu-overlay">
+        <div class="menu-container">
+            <h1>⚡ Story to Feelings ⚡</h1>
+            <p>Step into the emotional worlds of Harry Potter.<br>Feel the fear, joy, sadness, courage, and mystery of magical moments.</p>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="loadScene(1)">🌙 Fear</button>
+                <button class="menu-btn" onclick="loadScene(2)">⭐ Happiness</button>
+                <button class="menu-btn" onclick="loadScene(3)">💙 Sadness</button>
+                <button class="menu-btn" onclick="loadScene(4)">🔥 Courage</button>
+                <button class="menu-btn" onclick="loadScene(5)">📚 Mystery</button>
             </div>
-            <div class="meter-bar-bg">
-                <div class="meter-indicator" id="identity-marker"></div>
-            </div>
-        </div>
-
-        <div id="story-area"></div>
-        <div id="choices-area"></div>
-
-        <div id="end-screen">
-            <h1>THIS IS JUST THE BEGINNING</h1>
-            <p>Your choices have begun to shape who you are in this world.</p>
-            
-            <div class="summary-box">
-                <h3 style="margin-bottom: 1rem; color: var(--accent-color);">Your Identity Alignment:</h3>
-                <p id="final-alignment-text" style="font-size: 1.2rem; font-style: italic;"></p>
-                <div style="margin-top: 1.5rem; font-size: 0.9rem; color: #a0a0b0;">
-                    The full experience will span all seven years of Harry Potter, with hundreds of choices, deep relationships, and the power to change — or preserve — the story you once only read.
-                </div>
-            </div>
-            
-            <p>Thank you for experiencing <span style="color: var(--accent-color); font-style: italic;">Between the Pages</span></p>
-            
-            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+            <p style="font-size: 0.9em; color: #999;">Click a scene to begin. Use mouse/keyboard to navigate.</p>
         </div>
     </div>
-
-    <script>
-        // --- GAME ENGINE & LOGIC ---
-
-        const STATE_KEY = 'between_the_pages_save';
-        const TYPE_SPEED = 25; // ms per character
+    
+    <!-- Scene Information Panel -->
+    <div id="scene-info">
+        <h2 id="scene-title">Fear</h2>
+        <p id="scene-description">The Forbidden Forest</p>
+    </div>
+    
+    <!-- Navigation Controls -->
+    <div id="controls">
+        <button class="control-btn" onclick="returnToMenu()">← Back to Menu</button>
+        <button class="control-btn" onclick="toggleAudio()">🔊 Audio: ON</button>
+    </div>
+    
+    <!-- Gaze Cursor for VR -->
+    <div id="gaze-cursor"></div>
+    
+    <!-- A-Frame VR Scene -->
+    <a-scene background="color: #000000" fog="type: exponential; color: #000000; density: 0.008">
         
-        let gameState = {
-            currentScene: 'prologue',
-            identity: 0, // Scale: -10 (Self) to +10 (Harry)
-            choicesMade: [],
-            seenMeter: false
+        <!-- =============================================
+             ASSET LIBRARY - Preload sounds and elements
+             ============================================= -->
+        <a-assets>
+            <!-- Ambient Sounds (using free CDN sources) -->
+            <!-- Forest ambience for Fear scene -->
+            <audio id="audio-forest" src="https://freepd.com/music/Spooky%20Forest.mp3" preload="auto"></audio>
+            
+            <!-- Cheering crowd for Happiness scene -->
+            <audio id="audio-crowd" src="https://freepd.com/music/Exultant.mp3" preload="auto"></audio>
+            
+            <!-- Sad piano for Sadness scene -->
+            <audio id="audio-sadness" src="https://freepd.com/music/Melancholic.mp3" preload="auto"></audio>
+            
+            <!-- Epic music for Courage scene -->
+            <audio id="audio-epic" src="https://freepd.com/music/Epic%20Fight.mp3" preload="auto"></audio>
+            
+            <!-- Mystery music for Mystery scene -->
+            <audio id="audio-mystery" src="https://freepd.com/music/Mysterious%20Whispers.mp3" preload="auto"></audio>
+        </a-assets>
+        
+        <!-- =============================================
+             SCENE 1: FEAR - The Forbidden Forest
+             Emotion: Dark, eerie, suspenseful
+             Inspired by: Harry entering the Dark Forest
+             ============================================= -->
+        <a-entity id="scene-fear" class="scene-container" position="0 0 0" visible="false">
+            <!-- Lighting: Dark and eerie red/purple tones -->
+            <a-light type="ambient" color="#330033" intensity="0.4"></a-light>
+            <a-light type="directional" color="#660033" intensity="0.6" position="-5 10 -5"></a-light>
+            <a-light type="point" color="#FF0000" intensity="0.8" position="0 5 0">
+                <a-animation attribute="light.intensity" from="0.4" to="1.2" dur="2000" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-light>
+            
+            <!-- Ground -->
+            <a-plane width="50" height="50" rotation="-90 0 0" material="color: #1a0000; roughness: 1; metalness: 0"></a-plane>
+            
+            <!-- Fog (dark and dense) -->
+            <a-plane width="100" height="100" position="0 2 -20" material="color: #220011; opacity: 0.5"></a-plane>
+            
+            <!-- Trees (tall cylinders) -->
+            <a-cylinder id="tree1" height="15" radius="0.8" position="-8 7.5 -10" material="color: #330000; roughness: 1">
+                <a-animation attribute="rotation" from="0 0 -2" to="0 0 2" dur="3000" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="tree2" height="18" radius="0.9" position="5 9 -15" material="color: #440000; roughness: 1">
+                <a-animation attribute="rotation" from="0 0 1" to="0 0 -1" dur="4000" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="tree3" height="16" radius="0.85" position="-15 8 -8" material="color: #330000; roughness: 1">
+                <a-animation attribute="rotation" from="0 0 -1.5" to="0 0 1.5" dur="3500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="tree4" height="14" radius="0.75" position="12 7 -20" material="color: #440000; roughness: 1">
+                <a-animation attribute="rotation" from="0 0 1" to="0 0 -1" dur="4500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            
+            <!-- Interactive Spell Orb (click to create light) -->
+            <a-sphere id="fear-orb" radius="0.5" position="0 2 -5" material="color: #FF6600; emissive: #FF6600; metalness: 0.8; roughness: 0.2">
+                <a-animation attribute="position" from="0 2 -5" to="0 3 -5" dur="1500" repeat="indefinite" easing="ease-in-out"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="4000" repeat="indefinite"></a-animation>
+            </a-sphere>
+            
+            <!-- Light activation trigger (invisible) -->
+            <a-box id="fear-trigger" width="2" height="2" depth="2" position="0 2 -5" material="opacity: 0; transparent: true"></a-box>
+            
+            <!-- Scene Navigation Portal (forward) -->
+            <a-cylinder id="fear-portal" height="3" radius="1.5" position="0 1.5 -25" material="color: #FF00FF; emissive: #FF00FF; metalness: 1; opacity: 0.6; transparent: true">
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-cylinder>
+        </a-entity>
+        
+        <!-- =============================================
+             SCENE 2: HAPPINESS - Quidditch Victory
+             Emotion: Bright, joyful, triumphant
+             Inspired by: Harry catching the Snitch
+             ============================================= -->
+        <a-entity id="scene-happiness" class="scene-container" position="0 0 0" visible="false">
+            <!-- Bright, warm lighting -->
+            <a-light type="ambient" color="#FFFF99" intensity="1"></a-light>
+            <a-light type="directional" color="#FFD700" intensity="0.8" position="10 15 5"></a-light>
+            <a-light type="point" color="#FFD700" intensity="1" position="0 8 0">
+                <a-animation attribute="light.intensity" from="0.8" to="1.2" dur="1500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-light>
+            
+            <!-- Ground (bright green stadium field) -->
+            <a-plane width="50" height="50" rotation="-90 0 0" material="color: #33FF33; roughness: 0.7; metalness: 0.3"></a-plane>
+            
+            <!-- Stadium walls (golden) -->
+            <a-box width="50" height="15" depth="1" position="0 7.5 -25" material="color: #FFD700; emissive: #FFD700; metalness: 0.9; roughness: 0.1"></a-box>
+            <a-box width="50" height="15" depth="1" position="0 7.5 25" material="color: #FFD700; emissive: #FFD700; metalness: 0.9; roughness: 0.1"></a-box>
+            
+            <!-- Golden Snitch (interactive element) -->
+            <a-sphere id="snitch" radius="0.4" position="0 5 0" material="color: #FFD700; emissive: #FFD700; metalness: 1; roughness: 0">
+                <a-animation attribute="position" from="0 5 0" to="0 8 3" dur="3000" repeat="indefinite" easing="ease-in-out"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="0 720 0" dur="2000" repeat="indefinite"></a-animation>
+            </a-sphere>
+            
+            <!-- Audience crowd (represented by spheres) -->
+            <a-sphere radius="0.6" position="-15 6 -20" material="color: #FF6600">
+                <a-animation attribute="rotation" from="0 0 0" to="0 45 0" dur="800" repeat="indefinite"></a-animation>
+            </a-sphere>
+            <a-sphere radius="0.6" position="-10 6 -20" material="color: #FF8800">
+                <a-animation attribute="rotation" from="0 0 0" to="0 -45 0" dur="800" repeat="indefinite"></a-animation>
+            </a-sphere>
+            <a-sphere radius="0.6" position="-5 6 -20" material="color: #FFAA00">
+                <a-animation attribute="rotation" from="0 0 0" to="0 45 0" dur="800" repeat="indefinite"></a-animation>
+            </a-sphere>
+            <a-sphere radius="0.6" position="5 6 -20" material="color: #FF8800">
+                <a-animation attribute="rotation" from="0 0 0" to="0 -45 0" dur="800" repeat="indefinite"></a-animation>
+            </a-sphere>
+            <a-sphere radius="0.6" position="10 6 -20" material="color: #FFAA00">
+                <a-animation attribute="rotation" from="0 0 0" to="0 45 0" dur="800" repeat="indefinite"></a-animation>
+            </a-sphere>
+            <a-sphere radius="0.6" position="15 6 -20" material="color: #FF6600">
+                <a-animation attribute="rotation" from="0 0 0" to="0 -45 0" dur="800" repeat="indefinite"></a-animation>
+            </a-sphere>
+            
+            <!-- Golden confetti particles (boxes falling) -->
+            <a-box width="0.3" height="0.3" depth="0.3" position="-5 10 -5" material="color: #FFD700; emissive: #FFD700">
+                <a-animation attribute="position" from="-5 10 -5" to="-5 0 -5" dur="3000" repeat="indefinite" easing="linear"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="360 360 0" dur="2000" repeat="indefinite"></a-animation>
+            </a-box>
+            <a-box width="0.3" height="0.3" depth="0.3" position="3 8 0" material="color: #FFAA00; emissive: #FFAA00">
+                <a-animation attribute="position" from="3 8 0" to="3 -2 0" dur="3000" repeat="indefinite" easing="linear"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="360 360 0" dur="2000" repeat="indefinite"></a-animation>
+            </a-box>
+            
+            <!-- Scene Navigation Portal (forward) -->
+            <a-cylinder id="happiness-portal" height="3" radius="1.5" position="0 1.5 -25" material="color: #FFD700; emissive: #FFD700; metalness: 1; opacity: 0.6; transparent: true">
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-cylinder>
+        </a-entity>
+        
+        <!-- =============================================
+             SCENE 3: SADNESS - The Lost Moment
+             Emotion: Melancholic, reflective, somber
+             Inspired by: Harry's emotional struggles
+             ============================================= -->
+        <a-entity id="scene-sadness" class="scene-container" position="0 0 0" visible="false">
+            <!-- Soft, muted blue lighting -->
+            <a-light type="ambient" color="#3366CC" intensity="0.5"></a-light>
+            <a-light type="directional" color="#6699FF" intensity="0.4" position="-10 12 10"></a-light>
+            <a-light type="point" color="#3366CC" intensity="0.6" position="0 10 0">
+                <a-animation attribute="light.intensity" from="0.3" to="0.7" dur="3000" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-light>
+            
+            <!-- Ground (wet, dark platform) -->
+            <a-plane width="30" height="30" rotation="-90 0 0" material="color: #1a3d6d; roughness: 0.8; metalness: 0.2"></a-plane>
+            
+            <!-- Rain particles (falling planes) -->
+            <a-plane width="0.1" height="0.5" position="-8 10 0" material="color: #6699FF; opacity: 0.6; transparent: true">
+                <a-animation attribute="position" from="-8 10 0" to="-8 -2 0" dur="1500" repeat="indefinite" easing="linear"></a-animation>
+            </a-plane>
+            <a-plane width="0.1" height="0.5" position="-3 10 -5" material="color: #6699FF; opacity: 0.6; transparent: true">
+                <a-animation attribute="position" from="-3 10 -5" to="-3 -2 -5" dur="1500" repeat="indefinite" easing="linear"></a-animation>
+            </a-plane>
+            <a-plane width="0.1" height="0.5" position="5 10 3" material="color: #6699FF; opacity: 0.6; transparent: true">
+                <a-animation attribute="position" from="5 10 3" to="5 -2 3" dur="1500" repeat="indefinite" easing="linear"></a-animation>
+            </a-plane>
+            <a-plane width="0.1" height="0.5" position="2 10 -8" material="color: #6699FF; opacity: 0.6; transparent: true">
+                <a-animation attribute="position" from="2 10 -8" to="2 -2 -8" dur="1500" repeat="indefinite" easing="linear"></a-animation>
+            </a-plane>
+            
+            <!-- Willow Tree (drooping branches made of cylinders) -->
+            <a-cylinder id="willow-trunk" height="10" radius="0.6" position="0 5 0" material="color: #4d4d4d; roughness: 0.9"></a-cylinder>
+            <a-cylinder id="willow-branch1" height="5" radius="0.2" position="-2 8 1" material="color: #666666" rotation="0 0 -45">
+                <a-animation attribute="rotation" from="0 0 -45" to="0 0 -50" dur="2500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="willow-branch2" height="5" radius="0.2" position="2 8 -1" material="color: #666666" rotation="0 0 45">
+                <a-animation attribute="rotation" from="0 0 45" to="0 0 50" dur="2500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="willow-branch3" height="5" radius="0.2" position="0 8 2" material="color: #666666" rotation="45 0 0">
+                <a-animation attribute="rotation" from="45 0 0" to="50 0 0" dur="2500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            
+            <!-- Reflection pool (plane looking like water) -->
+            <a-plane id="sadness-reflection" width="15" height="10" position="0 -0.1 -5" rotation="-90 0 0" material="color: #0d1f33; opacity: 0.3; transparent: true"></a-plane>
+            
+            <!-- Scene Navigation Portal (forward) -->
+            <a-cylinder id="sadness-portal" height="3" radius="1.5" position="0 1.5 -25" material="color: #3366CC; emissive: #3366CC; metalness: 1; opacity: 0.6; transparent: true">
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-cylinder>
+        </a-entity>
+        
+        <!-- =============================================
+             SCENE 4: COURAGE - Room of Requirement
+             Emotion: Powerful, determined, glowing
+             Inspired by: Standing against darkness
+             ============================================= -->
+        <a-entity id="scene-courage" class="scene-container" position="0 0 0" visible="false">
+            <!-- Intense orange/red lighting -->
+            <a-light type="ambient" color="#FF8800" intensity="0.6"></a-light>
+            <a-light type="directional" color="#FFAA00" intensity="0.8" position="5 15 5"></a-light>
+            <a-light type="point" color="#FF4400" intensity="1.2" position="0 5 0">
+                <a-animation attribute="light.intensity" from="0.8" to="1.5" dur="1500" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-light>
+            
+            <!-- Ground (circular platform) -->
+            <a-cylinder id="courage-platform" height="0.5" radius="10" position="0 0 0" material="color: #FF6600; emissive: #FF3300; metalness: 0.7; roughness: 0.3"></a-cylinder>
+            
+            <!-- Fire barriers (cylinders with glow) -->
+            <a-cylinder id="fire-barrier-1" height="8" radius="1.2" position="-8 4 0" material="color: #FF4400; emissive: #FF6600; metalness: 0.9; roughness: 0.1">
+                <a-animation attribute="material.emissive" from="#FF6600" to="#FFAA00" dur="800" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="fire-barrier-2" height="8" radius="1.2" position="8 4 0" material="color: #FF4400; emissive: #FF6600; metalness: 0.9; roughness: 0.1">
+                <a-animation attribute="material.emissive" from="#FF6600" to="#FFAA00" dur="800" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            <a-cylinder id="fire-barrier-3" height="8" radius="1.2" position="0 4 -8" material="color: #FF4400; emissive: #FF6600; metalness: 0.9; roughness: 0.1">
+                <a-animation attribute="material.emissive" from="#FF6600" to="#FFAA00" dur="800" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-cylinder>
+            
+            <!-- Ancient doorway (archway) -->
+            <a-box id="arch-left" width="1.5" height="6" depth="0.5" position="-4 3 -15" material="color: #8B4513; roughness: 0.95"></a-box>
+            <a-box id="arch-top" width="9" height="1.5" depth="0.5" position="0 6 -15" material="color: #8B4513; roughness: 0.95"></a-box>
+            <a-box id="arch-right" width="1.5" height="6" depth="0.5" position="4 3 -15" material="color: #8B4513; roughness: 0.95"></a-box>
+            
+            <!-- Glowing Orb in center (represents inner strength) -->
+            <a-sphere id="courage-orb" radius="1" position="0 4 0" material="color: #FFFF00; emissive: #FFFF00; metalness: 1; roughness: 0">
+                <a-animation attribute="position" from="0 4 0" to="0 5 0" dur="1200" repeat="indefinite" easing="ease-in-out"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="4000" repeat="indefinite"></a-animation>
+            </a-sphere>
+            
+            <!-- Scene Navigation Portal (forward - through doorway) -->
+            <a-cylinder id="courage-portal" height="3" radius="1.5" position="0 3 -15" material="color: #FFFF00; emissive: #FFFF00; metalness: 1; opacity: 0.6; transparent: true">
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-cylinder>
+        </a-entity>
+        
+        <!-- =============================================
+             SCENE 5: MYSTERY - Dumbledore's Office
+             Emotion: Magical, mysterious, enlightening
+             Inspired by: Magical discovery and secrets
+             ============================================= -->
+        <a-entity id="scene-mystery" class="scene-container" position="0 0 0" visible="false">
+            <!-- Soft purple/blue mystical lighting -->
+            <a-light type="ambient" color="#6633FF" intensity="0.5"></a-light>
+            <a-light type="directional" color="#9966FF" intensity="0.6" position="-8 12 8"></a-light>
+            <a-light type="point" color="#6633FF" intensity="0.8" position="0 8 0">
+                <a-animation attribute="light.intensity" from="0.5" to="1" dur="2000" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-light>
+            
+            <!-- Ground (hexagonal mystical platform) -->
+            <a-plane width="35" height="35" rotation="-90 0 0" material="color: #1a0033; roughness: 0.6; metalness: 0.4"></a-plane>
+            
+            <!-- Circular library walls made of boxes -->
+            <a-box width="30" height="12" depth="2" position="0 6 -18" material="color: #330066; emissive: #6633FF; metalness: 0.5; roughness: 0.5"></a-box>
+            
+            <!-- Floating Books (interactive) -->
+            <a-box id="book1" width="0.8" height="1.2" depth="0.3" position="-5 6 0" material="color: #FF6600; emissive: #FF8800; metalness: 0.6; roughness: 0.4">
+                <a-animation attribute="position" from="-5 6 0" to="-5 7 0" dur="2000" repeat="indefinite" easing="ease-in-out"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="0 90 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-box>
+            <a-box id="book2" width="0.8" height="1.2" depth="0.3" position="0 5 -3" material="color: #0033FF; emissive: #3366FF; metalness: 0.6; roughness: 0.4">
+                <a-animation attribute="position" from="0 5 -3" to="0 6.5 -3" dur="2500" repeat="indefinite" easing="ease-in-out"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="0 -90 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-box>
+            <a-box id="book3" width="0.8" height="1.2" depth="0.3" position="5 7 0" material="color: #FF00FF; emissive: #FF66FF; metalness: 0.6; roughness: 0.4">
+                <a-animation attribute="position" from="5 7 0" to="5 6 0" dur="2200" repeat="indefinite" easing="ease-in-out"></a-animation>
+                <a-animation attribute="rotation" from="0 0 0" to="0 120 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-box>
+            
+            <!-- Glowing Orbs (magical artifacts) -->
+            <a-sphere id="orb1" radius="0.4" position="-8 8 -10" material="color: #00FFFF; emissive: #00FFFF; metalness: 1; roughness: 0">
+                <a-animation attribute="position" from="-8 8 -10" to="-8 9.5 -10" dur="1800" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-sphere>
+            <a-sphere id="orb2" radius="0.4" position="8 7 -10" material="color: #00FF99; emissive: #00FF99; metalness: 1; roughness: 0">
+                <a-animation attribute="position" from="8 7 -10" to="8 8.5 -10" dur="2000" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-sphere>
+            <a-sphere id="orb3" radius="0.4" position="0 9 -8" material="color: #FFD700; emissive: #FFD700; metalness: 1; roughness: 0">
+                <a-animation attribute="position" from="0 9 -8" to="0 10.5 -8" dur="2200" repeat="indefinite" easing="ease-in-out"></a-animation>
+            </a-sphere>
+            
+            <!-- Central magical device (rotating pyramids) -->
+            <a-tetrahedron id="pyramid1" radius="1.2" position="0 3 -5" material="color: #9900FF; emissive: #BB00FF; metalness: 0.8; roughness: 0.2">
+                <a-animation attribute="rotation" from="0 0 0" to="360 0 0" dur="4000" repeat="indefinite"></a-animation>
+            </a-tetrahedron>
+            
+            <!-- Scene Navigation Portal (completing the circle) -->
+            <a-cylinder id="mystery-portal" height="3" radius="1.5" position="0 1.5 -25" material="color: #9966FF; emissive: #9966FF; metalness: 1; opacity: 0.6; transparent: true">
+                <a-animation attribute="rotation" from="0 0 0" to="0 360 0" dur="3000" repeat="indefinite"></a-animation>
+            </a-cylinder>
+        </a-entity>
+        
+        <!-- Camera with wasd-controls for desktop navigation -->
+        <a-entity id="player" position="0 1.6 0">
+            <a-camera wasd-controls look-controls></a-camera>
+        </a-entity>
+    </a-scene>
+    
+    <!-- JavaScript Logic -->
+    <script>
+        // ============================================
+        // Global Variables and State Management
+        // ============================================
+        let currentScene = null;
+        let audioEnabled = true;
+        const scenes = ['fear', 'happiness', 'sadness', 'courage', 'mystery'];
+        const sceneDescriptions = {
+            fear: {
+                title: '🌙 Fear - The Forbidden Forest',
+                desc: 'A dark and eerie forest shrouded in mist. Feel the dread and suspense of entering dangerous unknown. Click the orange orb to cast a protective spell.'
+            },
+            happiness: {
+                title: '⭐ Happiness - Quidditch Victory',
+                desc: 'A bright stadium filled with golden light and cheering crowds. Experience the joy and triumph of catching the Snitch and winning the match.'
+            },
+            sadness: {
+                title: '💙 Sadness - The Lost Moment',
+                desc: 'A solemn platform in the rain beneath a weeping willow. Reflect on loss and emotional pain, feel the melancholy of goodbye.'
+            },
+            courage: {
+                title: '🔥 Courage - Room of Requirement',
+                desc: 'A powerful circular chamber surrounded by fire barriers. Stand firm in your resolve and walk through the ancient doorway toward your destiny.'
+            },
+            mystery: {
+                title: '📚 Mystery - Dumbledore\'s Office',
+                desc: 'A circular library filled with floating books and glowing magical artifacts. Discover secrets in the mysteries of magic and knowledge.'
+            }
         };
-
-        // UI Elements
-        const storyArea = document.getElementById('story-area');
-        const choicesArea = document.getElementById('choices-area');
-        const meterContainer = document.getElementById('meter-container');
-        const identityMarker = document.getElementById('identity-marker');
-        const endScreen = document.getElementById('end-screen');
-        const gameContainer = document.getElementById('game-container');
-
-        let isTyping = false;
-        let skipTyping = false;
-        let typingTimeout;
-
-        // Allow click anywhere to skip typing
-        document.addEventListener('click', (e) => {
-            // Don't trigger skip if clicking a choice button
-            if (isTyping && !e.target.classList.contains('choice-btn')) {
-                skipTyping = true;
-            }
-        });
-
-        // --- STORY DATA ---
-        const storyData = {
-            prologue: {
-                title: "Prologue: The Real World",
-                text: [
-                    "The soft glow of your bedside lamp casts warm shadows across your bedroom.",
-                    "You're holding a familiar book. The pages are worn, soft at the edges from years of re-reading. <span class='thought'>Harry Potter and the Sorcerer's Stone.</span>",
-                    "<span class='thought'>Just one more chapter,</span> you tell yourself. It's a lie you've told a hundred times.",
-                    "But your eyes are growing heavy. The book rests against your chest.",
-                    "As you drift off, something strange happens. The words on the page seem to lift, shimmering in the dim light like floating dust motes.",
-                    "The world fades. The text consumes you.",
-                    "Darkness."
-                ],
-                choices: [
-                    { text: "Wake up.", next: "cupboard_awaken" }
-                ]
-            },
+        
+        // ============================================
+        // Scene Loading and Navigation
+        // ============================================
+        function loadScene(sceneNumber) {
+            // Hide menu
+            document.getElementById('menu-overlay').classList.add('hidden');
+            document.getElementById('scene-info').classList.add('visible');
+            document.getElementById('controls').classList.add('visible');
             
-            cupboard_awaken: {
-                title: "Chapter 1: The Cupboard",
-                showMeter: true,
-                text: [
-                    "You open your eyes. Total darkness.",
-                    "The air smells stale, laced with dust and old wood. This isn't your bed. The mattress beneath you is thin, lumpy, and smells faintly of damp.",
-                    "Confusion washes over you. You reach out in the dark. Your knuckles immediately scrape against a slatted wooden door just inches from your face. A wall on your left. A sloping ceiling right above.",
-                    "Wait. You look at your hands. You can't see them, but you can <i>feel</i> them. They're too small. Too thin.",
-                    "A cold dread settles in your stomach. Your fingers tremble as they reach up to brush your forehead.",
-                    "There, just above your right eye. A raised, lightning-bolt shaped scar.",
-                    "The horrifying realization hits you with the force of a physical blow. You know exactly where you are."
-                ],
-                choices: [
-                    { 
-                        text: "Panic. \"This can't be real. This can't be happening.\"", 
-                        next: "morning_comes", 
-                        effect: -2,
-                        id: "c1_panic"
-                    },
-                    { 
-                        text: "Disbelief. \"I must be dreaming. This is just a vivid dream.\"", 
-                        next: "morning_comes", 
-                        effect: 0,
-                        id: "c1_disbelief"
-                    },
-                    { 
-                        text: "Awe. \"Oh my god... it's real. Magic is real.\"", 
-                        next: "morning_comes", 
-                        effect: 2,
-                        id: "c1_awe"
-                    }
-                ]
-            },
-
-            morning_comes: {
-                text: [
-                    "You lie in the cramped dark, your mind racing. You hear heavy footsteps from the floorboards above. The Dursleys.",
-                    "The sheer weight of knowledge floods your mind. You <i>know</i> this story. You know what happens to the boy whose body you currently occupy.",
-                    "Before you can fully process it, a thin sliver of light pierces the darkness through a crack in the door.",
-                    "<span class='speaker'>Aunt Petunia</span>\"Up! Get up! Now!\"",
-                    "Her shrill voice cuts through the morning like broken glass. She raps sharply on the door of the cupboard.",
-                    "You hear her walking toward the kitchen, then the sharp sound of a frying pan hitting the stove. This is your first moment. You have to act."
-                ],
-                choices: [
-                    {
-                        text: "Stay silent and get dressed. Play the role automatically.",
-                        next: "the_kitchen",
-                        effect: 2,
-                        id: "c2_comply"
-                    },
-                    {
-                        text: "\"Y-yes, Aunt Petunia.\" (Your voice cracks. It's a child's voice. Harry's voice.)",
-                        next: "the_kitchen",
-                        effect: 1,
-                        id: "c2_voice"
-                    },
-                    {
-                        text: "Say nothing, but feel a hot flash of anger. You know how they treated him.",
-                        next: "the_kitchen",
-                        effect: -2,
-                        id: "c2_anger"
-                    }
-                ]
-            },
-
-            the_kitchen: {
-                text: [
-                    "You push open the cupboard door and step into the harsh light of the hall. The linoleum of the kitchen is cold under your bare feet.",
-                    "They are real. These awful people you only read about are sitting right in front of you.",
-                    "Vernon's massive, purple face is mostly hidden behind a newspaper. Petunia has a terrifyingly long, bony neck. Dudley looks like a massive pink pig in a blonde wig.",
-                    "<span class='speaker'>Aunt Petunia</span>\"Watch the bacon. And don't you dare let it burn.\"",
-                    "You're shoved toward the stove. The sizzling grease pops against your small hands. The casual cruelty hits entirely differently when you're the one experiencing it.",
-                    "As you turn to grab a plate, Dudley shoves roughly past you, nearly knocking you into the hot stove. <span class='thought'>\"Out of the way,\"</span> he grunts."
-                ],
-                choices: [
-                    {
-                        text: "Think: \"This is temporary. Once Hogwarts comes, everything changes.\"",
-                        next: "the_letter",
-                        effect: 1,
-                        id: "c3_hope"
-                    },
-                    {
-                        text: "You feel Harry's old, ingrained resentment mixing with your own shock.",
-                        next: "the_letter",
-                        effect: 0,
-                        id: "c3_merge"
-                    },
-                    {
-                        text: "Glare at him and think: \"I know your future, Dudley. I know how you end up.\"",
-                        next: "the_letter",
-                        effect: -2,
-                        id: "c3_future"
-                    }
-                ]
-            },
-
-            the_letter: {
-                text: [
-                    "You plate the eggs and bacon, heart hammering in your chest. You glance at the calendar on the wall. It's Tuesday. <i>The</i> Tuesday.",
-                    "The click of the mail slot echoes from the hall, followed by the soft flop of letters onto the doormat.",
-                    "<span class='speaker'>Uncle Vernon</span>\"Get the mail, Dudley.\"",
-                    "<span class='speaker'>Dudley</span>\"Make Harry get it.\"",
-                    "<span class='speaker'>Uncle Vernon</span>\"Get the mail, boy.\"",
-                    "You walk into the hall. And there it is. Lying on the mat beneath a bill and a postcard.",
-                    "A letter made of thick, yellowish parchment. The address is written in emerald-green ink: <span class='thought'>Mr. H. Potter, The Cupboard under the Stairs, 4 Privet Drive, Little Whinging, Surrey.</span>",
-                    "There is no stamp. The wax seal on the back bears a lion, an eagle, a badger, and a snake."
-                ],
-                choices: [
-                    {
-                        text: "Act confused and curious. Ask who would write to you, just like the book.",
-                        next: "ending_sequence",
-                        effect: 2,
-                        id: "c4_canon"
-                    },
-                    {
-                        text: "Let a small, genuine smile cross your face. This is the beginning.",
-                        next: "ending_sequence",
-                        effect: -1,
-                        id: "c4_smile"
-                    },
-                    {
-                        text: "Stare at it with a chilling realization. This letter sets the entire war in motion.",
-                        next: "ending_sequence",
-                        effect: -2,
-                        id: "c4_chill"
-                    }
-                ]
-            },
-
-            ending_sequence: {
-                text: [
-                    "You walk back into the kitchen, staring at the envelope. But before you can even trace the wax seal, Vernon's meaty hand snatches it away.",
-                    "<span class='speaker'>Uncle Vernon</span>\"Who would be writing to you?\"",
-                    "He glances at the emerald ink. His purple face drains of blood, turning a sickly, mottled white. He looks at Petunia, terrified.",
-                    "<span class='speaker'>Uncle Vernon</span>\"Out! Both of you! Out!\"",
-                    "Moments later, you find yourself shoved back into the dark cupboard. The lock clicks into place outside.",
-                    "You sit on the thin mattress, pulling your knees to your chest. The silence rings in your ears.",
-                    "This is real. You are really here. You're Harry Potter.",
-                    "You know everything that's coming. The magic, the wonder, the castle, the friends.",
-                    "But you also know the horrors. The basilisk. The Dementors. The graveyard. The deaths of people you've always loved from afar.",
-                    "Sitting in the dark, a profound choice lays before you."
-                ],
-                choices: [
-                    {
-                        text: "\"I'll live this story as it was meant to be. I will become Harry Potter.\"",
-                        next: "END",
-                        effect: 3,
-                        id: "c5_harry"
-                    },
-                    {
-                        text: "\"I know what's coming. I'm going to change things. I can save them.\"",
-                        next: "END",
-                        effect: -3,
-                        id: "c5_self"
-                    },
-                    {
-                        text: "\"I don't know yet. I need to experience this world first before I decide.\"",
-                        next: "END",
-                        effect: 0,
-                        id: "c5_undecided"
-                    }
-                ]
+            // Hide all scenes
+            scenes.forEach(scene => {
+                const entity = document.getElementById(`scene-${scene}`);
+                if (entity) entity.setAttribute('visible', 'false');
+            });
+            
+            // Load selected scene
+            const sceneName = scenes[sceneNumber - 1];
+            currentScene = sceneName;
+            const sceneEntity = document.getElementById(`scene-${sceneName}`);
+            if (sceneEntity) sceneEntity.setAttribute('visible', 'true');
+            
+            // Update scene info panel
+            updateSceneInfo(sceneName);
+            
+            // Play appropriate audio
+            playSceneAudio(sceneName);
+            
+            // Setup interaction handlers for the current scene
+            setupSceneInteractions(sceneName);
+        }
+        
+        function returnToMenu() {
+            // Stop all audio
+            stopAllAudio();
+            
+            // Hide all scenes
+            scenes.forEach(scene => {
+                const entity = document.getElementById(`scene-${scene}`);
+                if (entity) entity.setAttribute('visible', 'false');
+            });
+            
+            // Show menu
+            document.getElementById('menu-overlay').classList.remove('hidden');
+            document.getElementById('scene-info').classList.remove('visible');
+            document.getElementById('controls').classList.remove('visible');
+            
+            currentScene = null;
+        }
+        
+        // ============================================
+        // Scene Information Display
+        // ============================================
+        function updateSceneInfo(sceneName) {
+            const info = sceneDescriptions[sceneName];
+            if (info) {
+                document.getElementById('scene-title').textContent = info.title;
+                document.getElementById('scene-description').textContent = info.desc;
             }
-        };
-
-
-        // --- ENGINE FUNCTIONS ---
-
-        function initGame() {
-            // Load save if exists
-            const savedState = localStorage.getItem(STATE_KEY);
-            if (savedState) {
-                try {
-                    gameState = JSON.parse(savedState);
-                } catch (e) {
-                    console.error("Save file corrupted");
+        }
+        
+        // ============================================
+        // Audio Management
+        // ============================================
+        function playSceneAudio(sceneName) {
+            stopAllAudio();
+            if (!audioEnabled) return;
+            
+            const audioMap = {
+                fear: 'audio-forest',
+                happiness: 'audio-crowd',
+                sadness: 'audio-sadness',
+                courage: 'audio-epic',
+                mystery: 'audio-mystery'
+            };
+            
+            const audioId = audioMap[sceneName];
+            if (audioId) {
+                const audio = document.getElementById(audioId);
+                if (audio) {
+                    audio.loop = true;
+                    audio.volume = 0.5;
+                    // Attempt to play (may fail due to browser autoplay policies)
+                    audio.play().catch(e => console.log('Audio autoplay prevented:', e));
                 }
             }
-            
-            updateMeterVisual();
-            renderScene(gameState.currentScene);
         }
-
-        function trackChoice(choiceId, effectValue) {
-            gameState.choicesMade.push(choiceId);
-            if (effectValue !== undefined && effectValue !== 0) {
-                updateIdentity(effectValue);
-            }
-        }
-
-        function updateIdentity(amount) {
-            gameState.identity += amount;
-            // Clamp between -10 and +10
-            if (gameState.identity > 10) gameState.identity = 10;
-            if (gameState.identity < -10) gameState.identity = -10;
-            
-            updateMeterVisual();
-        }
-
-        function updateMeterVisual() {
-            // Map -10 to 10 onto 0% to 100%
-            const percentage = ((gameState.identity + 10) / 20) * 100;
-            identityMarker.style.left = `${percentage}%`;
-        }
-
-        async function renderScene(sceneId) {
-            if (sceneId === "END") {
-                showEndScreen();
-                return;
-            }
-
-            gameState.currentScene = sceneId;
-            saveGame();
-
-            const scene = storyData[sceneId];
-            
-            // Handle Meter visibility
-            if (scene.showMeter && !gameState.seenMeter) {
-                gameState.seenMeter = true;
-                meterContainer.style.display = 'block';
-                // Trigger reflow to ensure transition runs
-                void meterContainer.offsetWidth;
-                meterContainer.style.opacity = '1';
-            } else if (gameState.seenMeter) {
-                meterContainer.style.display = 'block';
-                meterContainer.style.opacity = '1';
-            }
-
-            // Clear previous
-            storyArea.innerHTML = '';
-            choicesArea.style.opacity = '0';
-            choicesArea.style.pointerEvents = 'none';
-            choicesArea.innerHTML = '';
-
-            // Add chapter title if exists
-            if (scene.title) {
-                const titleEl = document.createElement('div');
-                titleEl.className = 'chapter-title';
-                titleEl.textContent = scene.title;
-                storyArea.appendChild(titleEl);
-            }
-
-            // Type out text
-            for (let i = 0; i < scene.text.length; i++) {
-                const p = document.createElement('p');
-                p.className = 'story-paragraph';
-                storyArea.appendChild(p);
-                
-                await typeText(scene.text[i], p);
-                
-                // Small pause between paragraphs
-                if (!skipTyping) {
-                    await new Promise(r => setTimeout(r, 400));
-                }
-            }
-
-            // Show choices
-            renderChoices(scene.choices);
-            
-            // Reset skip flag for next scene
-            skipTyping = false;
-        }
-
-        function typeText(text, element) {
-            return new Promise(resolve => {
-                isTyping = true;
-                element.classList.add('typing-cursor');
-                
-                let i = 0;
-                let currentHTML = "";
-
-                function typeNextChar() {
-                    if (skipTyping) {
-                        element.innerHTML = text;
-                        finishTyping();
-                        return;
-                    }
-
-                    if (i < text.length) {
-                        // Handle HTML tags (like <i>, <span>)
-                        if (text.charAt(i) === '<') {
-                            let tag = "";
-                            while (i < text.length && text.charAt(i) !== '>') {
-                                tag += text.charAt(i);
-                                i++;
-                            }
-                            tag += '>';
-                            currentHTML += tag;
-                            i++; // Skip the '>'
-                        } else {
-                            currentHTML += text.charAt(i);
-                            i++;
-                        }
-                        
-                        element.innerHTML = currentHTML;
-                        
-                        // Scroll to bottom
-                        window.scrollTo(0, document.body.scrollHeight);
-                        
-                        typingTimeout = setTimeout(typeNextChar, TYPE_SPEED);
-                    } else {
-                        finishTyping();
+        
+        function stopAllAudio() {
+            scenes.forEach(scene => {
+                const audioMap = {
+                    fear: 'audio-forest',
+                    happiness: 'audio-crowd',
+                    sadness: 'audio-sadness',
+                    courage: 'audio-epic',
+                    mystery: 'audio-mystery'
+                };
+                const audioId = audioMap[scene];
+                if (audioId) {
+                    const audio = document.getElementById(audioId);
+                    if (audio) {
+                        audio.pause();
+                        audio.currentTime = 0;
                     }
                 }
-
-                function finishTyping() {
-                    isTyping = false;
-                    element.classList.remove('typing-cursor');
-                    resolve();
-                }
-
-                typeNextChar();
             });
         }
-
-        function renderChoices(choices) {
-            choices.forEach(choice => {
-                const btn = document.createElement('button');
-                btn.className = 'choice-btn';
-                if (choices.length === 1 && choice.text === "Wake up.") {
-                    btn.classList.add('continue-btn');
-                }
-                btn.innerHTML = choice.text;
-                
-                btn.onclick = (e) => {
-                    e.stopPropagation(); // Prevent skipTyping toggle
-                    if (choice.id) {
-                        trackChoice(choice.id, choice.effect);
+        
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = event.target || document.querySelector('.control-btn:nth-child(2)');
+            if (btn) {
+                btn.textContent = audioEnabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+            }
+            
+            if (audioEnabled && currentScene) {
+                playSceneAudio(currentScene);
+            } else {
+                stopAllAudio();
+            }
+        }
+        
+        // ============================================
+        // Scene-Specific Interactions
+        // ============================================
+        function setupSceneInteractions(sceneName) {
+            switch(sceneName) {
+                case 'fear':
+                    setupFearInteractions();
+                    break;
+                case 'happiness':
+                    setupHappinessInteractions();
+                    break;
+                case 'sadness':
+                    setupSadnessInteractions();
+                    break;
+                case 'courage':
+                    setupCourageInteractions();
+                    break;
+                case 'mystery':
+                    setupMysteryInteractions();
+                    break;
+            }
+        }
+        
+        function setupFearInteractions() {
+            const fearTrigger = document.getElementById('fear-trigger');
+            const fearOrb = document.getElementById('fear-orb');
+            if (fearTrigger) {
+                fearTrigger.addEventListener('click', function() {
+                    // Create light burst effect
+                    if (fearOrb) {
+                        fearOrb.setAttribute('material', 'color: #FFFFFF; emissive: #FFFFFF');
+                        setTimeout(() => {
+                            fearOrb.setAttribute('material', 'color: #FF6600; emissive: #FF6600');
+                        }, 500);
                     }
-                    renderScene(choice.next);
+                    playInteractionSound('fear');
+                });
+            }
+            
+            // Portal interaction
+            const portal = document.getElementById('fear-portal');
+            if (portal) {
+                portal.addEventListener('click', function() {
+                    loadScene(2); // Load happiness scene
+                });
+            }
+        }
+        
+        function setupHappinessInteractions() {
+            const snitch = document.getElementById('snitch');
+            if (snitch) {
+                snitch.addEventListener('click', function() {
+                    // Caught the snitch!
+                    snitch.setAttribute('material', 'color: #FFFFFF; emissive: #FFFFFF');
+                    setTimeout(() => {
+                        snitch.setAttribute('material', 'color: #FFD700; emissive: #FFD700');
+                    }, 300);
+                    playInteractionSound('happiness');
+                });
+            }
+            
+            // Portal interaction
+            const portal = document.getElementById('happiness-portal');
+            if (portal) {
+                portal.addEventListener('click', function() {
+                    loadScene(3); // Load sadness scene
+                });
+            }
+        }
+        
+        function setupSadnessInteractions() {
+            // Reflection pool interaction
+            const reflection = document.getElementById('sadness-reflection');
+            if (reflection) {
+                reflection.addEventListener('click', function() {
+                    playInteractionSound('sadness');
+                });
+            }
+            
+            // Portal interaction
+            const portal = document.getElementById('sadness-portal');
+            if (portal) {
+                portal.addEventListener('click', function() {
+                    loadScene(4); // Load courage scene
+                });
+            }
+        }
+        
+        function setupCourageInteractions() {
+            const courageOrb = document.getElementById('courage-orb');
+            if (courageOrb) {
+                courageOrb.addEventListener('click', function() {
+                    // Activate inner strength
+                    courageOrb.setAttribute('material', 'color: #FF0000; emissive: #FF0000');
+                    setTimeout(() => {
+                        courageOrb.setAttribute('material', 'color: #FFFF00; emissive: #FFFF00');
+                    }, 400);
+                    playInteractionSound('courage');
+                });
+            }
+            
+            // Portal interaction
+            const portal = document.getElementById('courage-portal');
+            if (portal) {
+                portal.addEventListener('click', function() {
+                    loadScene(5); // Load mystery scene
+                });
+            }
+        }
+        
+        function setupMysteryInteractions() {
+            // Book interactions
+            const books = ['book1', 'book2', 'book3'];
+            books.forEach(bookId => {
+                const book = document.getElementById(bookId);
+                if (book) {
+                    book.addEventListener('click', function() {
+                        // Reveal magic
+                        const originalColor = book.getAttribute('material').color;
+                        book.setAttribute('material', 'color: #FFFFFF; emissive: #FFFFFF');
+                        setTimeout(() => {
+                            book.setAttribute('material', `color: ${originalColor}; emissive: ${originalColor}`);
+                        }, 300);
+                        playInteractionSound('mystery');
+                    });
+                }
+            });
+            
+            // Portal interaction (cycle back to fear)
+            const portal = document.getElementById('mystery-portal');
+            if (portal) {
+                portal.addEventListener('click', function() {
+                    loadScene(1); // Cycle back to fear scene
+                });
+            }
+        }
+        
+        function playInteractionSound(sceneName) {
+            // Simple beep sound using Web Audio API
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Different tones for different scenes
+                const frequencies = {
+                    fear: 440,
+                    happiness: 880,
+                    sadness: 220,
+                    courage: 660,
+                    mystery: 550
                 };
                 
-                choicesArea.appendChild(btn);
-            });
-
-            // Fade in choices
-            choicesArea.style.opacity = '1';
-            choicesArea.style.pointerEvents = 'auto';
-            window.scrollTo(0, document.body.scrollHeight);
-        }
-
-        function showEndScreen() {
-            storyArea.style.display = 'none';
-            choicesArea.style.display = 'none';
-            meterContainer.style.display = 'none';
-            
-            endScreen.style.display = 'flex';
-            
-            const alignText = document.getElementById('final-alignment-text');
-            
-            if (gameState.identity > 3) {
-                alignText.textContent = "You are embracing the role. The Boy Who Lived is becoming your true self.";
-                alignText.style.color = "var(--accent-color)";
-            } else if (gameState.identity < -3) {
-                alignText.textContent = "You are defying the narrative. The Reader's knowledge drives you to forge a new path.";
-                alignText.style.color = "#8ba3c7";
-            } else {
-                alignText.textContent = "You walk the line between two worlds. The balance of fate remains undecided.";
-                alignText.style.color = "var(--text-color)";
+                oscillator.frequency.value = frequencies[sceneName] || 440;
+                oscillator.type = 'sine';
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (e) {
+                console.log('Unable to play interaction sound:', e);
             }
-
-            // Clear save so they can play again fresh via reload if they want
-            localStorage.removeItem(STATE_KEY);
         }
-
-        function saveGame() {
-            localStorage.setItem(STATE_KEY, JSON.stringify(gameState));
-        }
-
-        function restartGame() {
-            localStorage.removeItem(STATE_KEY);
-            location.reload();
-        }
-
-        // Start
-        window.onload = initGame;
-
+        
+        // ============================================
+        // Initialization
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Story to Feelings VR Experience loaded');
+            console.log('Click a scene button to begin your journey...');
+        });
     </script>
 </body>
 </html>
